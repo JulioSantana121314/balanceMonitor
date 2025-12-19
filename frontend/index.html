@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balance Monitor - Pipeline Executions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./css/styles.css">
+    <script src="./js/config.js"></script>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <h1 class="text-2xl font-bold text-gray-800">📊 Balance Monitor</h1>
+                <span class="text-sm text-gray-500">Pipeline Executions</span>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="runNewPipeline()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-semibold">
+                    ▶️ Ejecutar Pipeline
+                </button>
+                <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                    ⚙️
+                </button>
+                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">
+                    A
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow p-4">
+                <p class="text-sm text-gray-600 mb-1">Total Ejecuciones</p>
+                <p class="text-3xl font-bold text-gray-900" id="stat-total">64</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <p class="text-sm text-gray-600 mb-1">Completadas</p>
+                <p class="text-3xl font-bold text-green-600" id="stat-completed">58</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <p class="text-sm text-gray-600 mb-1">Pendientes Revisión</p>
+                <p class="text-3xl font-bold text-orange-600" id="stat-pending">6</p>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <p class="text-sm text-gray-600 mb-1">Última Ejecución</p>
+                <p class="text-lg font-bold text-gray-900" id="stat-last">Hace 2 min</p>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow p-4 mb-6 flex gap-4 items-center">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" checked id="filter-pending" onchange="applyFilters()">
+                <span class="text-sm">🟠 Pendientes</span>
+            </label>
+            <label class="flex items-center gap-2">
+                <input type="checkbox" checked id="filter-completed" onchange="applyFilters()">
+                <span class="text-sm">🟢 Completadas</span>
+            </label>
+            <div class="flex-1"></div>
+            <select class="px-3 py-2 border rounded-lg text-sm" id="filter-group" onchange="applyFilters()">
+                <option value="all">Todos los grupos</option>
+                <option value="Wise Gang">Wise Gang</option>
+                <option value="Tierlock">Tierlock</option>
+                <option value="Token Tiger">Token Tiger</option>
+            </select>
+            <input type="date" class="px-3 py-2 border rounded-lg text-sm" id="filter-date">
+        </div>
+
+        <!-- Executions Timeline -->
+        <div class="bg-white rounded-lg shadow">
+            <div class="p-6 border-b">
+                <h2 class="text-lg font-bold text-gray-900">Historial de Ejecuciones</h2>
+                <p class="text-sm text-gray-600">Cada círculo representa una ejecución de la pipeline</p>
+            </div>
+            
+            <div class="p-6">
+                <div id="executions-grid" class="execution-grid">
+                    <!-- Los círculos se generan dinámicamente aquí -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal: Detalle de Ejecución -->
+    <div id="execution-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-900" id="modal-title">Ejecución #45</h3>
+                    <p class="text-sm text-gray-600" id="modal-timestamp">2025-12-18 19:30:00</p>
+                </div>
+                <button onclick="closeExecutionModal()" class="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Status Badge -->
+                <div class="mb-4">
+                    <span id="modal-status-badge" class="status-badge pending">🟠 Pendiente de Revisión</span>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div class="stat-card">
+                        <p class="stat-label">Total Registros</p>
+                        <p class="stat-value" id="modal-total-records">45</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="stat-label">Con Diferencias</p>
+                        <p class="stat-value text-orange-600" id="modal-with-diff">3</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="stat-label">Revisados</p>
+                        <p class="stat-value text-green-600" id="modal-reviewed">0</p>
+                    </div>
+                </div>
+
+                <!-- Groups Breakdown -->
+                <div class="mb-6">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">Por Grupo</h4>
+                    <div id="modal-groups-breakdown" class="space-y-2">
+                        <!-- Se genera dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Records Table -->
+                <div class="mb-4 flex justify-between items-center">
+                    <h4 class="text-sm font-semibold text-gray-700">Registros con Diferencias</h4>
+                    <button onclick="reviewAllPending()" class="text-sm text-blue-600 hover:text-blue-800 font-semibold">
+                        ✓ Revisar Todos
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="w-full">
+                        <thead>
+                            <tr>
+                                <th>Grupo</th>
+                                <th>Website</th>
+                                <th>Username</th>
+                                <th>Diferencia</th>
+                                <th>Estado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-records-table">
+                            <!-- Se genera dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button onclick="closeExecutionModal()" class="btn-secondary">Cerrar</button>
+                <button onclick="exportExecution()" class="btn-primary">📥 Exportar CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Revisar Registro Individual -->
+    <div id="review-modal" class="modal">
+        <div class="modal-content max-w-2xl">
+            <div class="modal-header">
+                <h3 class="text-xl font-bold text-gray-900" id="review-modal-title">Revisar Registro</h3>
+                <button onclick="closeReviewModal()" class="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Record Details -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-600">Grupo</p>
+                            <p class="font-semibold" id="review-grupo">-</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Website</p>
+                            <p class="font-semibold" id="review-website">-</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Username</p>
+                            <p class="font-semibold" id="review-username">-</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Diferencia</p>
+                            <p class="font-semibold text-red-600" id="review-diff">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Balance Evolution -->
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600 mb-2">Evolución de Balance</p>
+                    <div class="flex items-center gap-4">
+                        <div class="flex-1 bg-blue-50 rounded p-3 text-center">
+                            <p class="text-xs text-gray-600">Balance Anterior</p>
+                            <p class="text-lg font-bold" id="review-bal-ant">$0</p>
+                            <p class="text-xs text-gray-500" id="review-fecha-ant">-</p>
+                        </div>
+                        <span class="text-2xl">→</span>
+                        <div class="flex-1 bg-blue-50 rounded p-3 text-center">
+                            <p class="text-xs text-gray-600">Balance Actual</p>
+                            <p class="text-lg font-bold" id="review-bal-act">$0</p>
+                            <p class="text-xs text-gray-500" id="review-fecha-act">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Movements -->
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600 mb-2">Movimientos en el rango</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-green-50 rounded p-3">
+                            <p class="text-xs text-gray-600">ADD Credits</p>
+                            <p class="text-lg font-bold text-green-600" id="review-add">$0</p>
+                        </div>
+                        <div class="bg-red-50 rounded p-3">
+                            <p class="text-xs text-gray-600">OUT Credits</p>
+                            <p class="text-lg font-bold text-red-600" id="review-out">$0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review Status -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Estado de revisión</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="radio" name="review-status" value="reviewed" class="mr-2" checked>
+                            <span>✅ Revisado (sin problemas)</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="review-status" value="resolved" class="mr-2">
+                            <span>🔧 Resuelto (corregido)</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="review-status" value="ignored" class="mr-2">
+                            <span>⚪ Ignorar (caso conocido)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Notas</label>
+                    <textarea id="review-notes" rows="3" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Agrega comentarios..."></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button onclick="closeReviewModal()" class="btn-secondary">Cancelar</button>
+                <button onclick="saveReview()" class="btn-primary">Guardar Revisión</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/main.js"></script>
+
+</body>
+</html>

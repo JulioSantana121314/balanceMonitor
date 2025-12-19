@@ -1,0 +1,11 @@
+{
+  "name": "balance-monitor",
+  "version": "1.0.0",
+  "description": "Sistema de monitoreo de balances con revisión manual",
+  "scripts": {
+    "dev": "npm run dev:backend",
+    "dev:backend": "cd backend && npm run dev",
+    "start": "cd backend && npm start",
+    "install:all": "cd backend && npm install"
+  }
+}
